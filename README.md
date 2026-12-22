@@ -18,7 +18,7 @@ Berbagi is an Indonesian-language space for sharing photos, videos, writing, imp
 
 ## Deploy to Vercel
 
-Create separate Vercel projects from this repository with `frontend` and `backend` as their respective Root Directories. Set the backend project's Node.js version to 26.x. Configure these variables for the Production environment, then redeploy:
+Create two Vercel projects from this repository. Set the Root Directory to `frontend` for the Next.js project and to `backend` for the Express API project; leave each project's root directory setting independent of the repository-level npm workspace. Both folders declare Node.js 26.x and can be installed and deployed separately. Configure these variables for the Production environment, then redeploy:
 
 - Backend: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `FRONTEND_URL` set to the frontend's production origin (for example, `https://your-app.vercel.app`, without a path).
 - Frontend: `NEXT_PUBLIC_API_URL` set to the backend's deployment origin (without `/api` or a trailing slash), plus `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.

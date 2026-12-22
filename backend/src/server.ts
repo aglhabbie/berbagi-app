@@ -1719,6 +1719,10 @@ app.use((error: unknown, _request: Request, response: Response, _next: NextFunct
   response.status(500).json({ error: errorMessage(error) });
 });
 
-app.listen(port, () => {
-  console.log(`Berbagi API listening on http://localhost:${port}`);
-});
+if (process.env.VERCEL !== "1") {
+  app.listen(port, () => {
+    console.log(`Berbagi API listening on http://localhost:${port}`);
+  });
+}
+
+export default app;
