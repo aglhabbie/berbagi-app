@@ -104,12 +104,12 @@ button { cursor: pointer; }
 .feed { columns: 4 190px; column-gap: 17px; }
 .pin-card { display: inline-block; width: 100%; margin: 0 0 22px; break-inside: avoid; }
 .pin-image-wrap { position: relative; overflow: hidden; border-radius: 15px; background: #e8ece6; cursor: pointer; }
-.pin-image { width: 100%; display: block; object-fit: cover; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
-.pin-card:hover .pin-image { transform: scale(1.035); }
+.pin-image { width: 100%; height: auto; display: block; object-fit: contain; }
 .pin-overlay { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: flex-end; gap: 7px; padding: 12px; background: linear-gradient(180deg, #14221b70 0%, transparent 36%); opacity: 0; transition: opacity .2s; }
 .pin-card:hover .pin-overlay { opacity: 1; }
 .save-button { padding: 10px 14px; border: 0; border-radius: 12px; color: white; background: var(--green); font-size: 11px; font-weight: 700; }
 .save-button.saved { background: #df806a; }
+.pin-download-button { width: 35px; height: 35px; display: grid; place-items: center; border: 0; border-radius: 11px; color: white; background: #302541b0; }
 .media-play { position: absolute; left: 12px; bottom: 12px; display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; color: white; background: #302541a8; }
 .pin-meta { display: flex; align-items: center; gap: 8px; margin: 10px 2px 0; }
 .pin-meta .avatar { width: 27px; height: 27px; font-size: 10px; }
@@ -165,7 +165,7 @@ button { cursor: pointer; }
   .hero { min-height: 220px; padding: 27px; }
   .hero-art { right: -40px; opacity: .55; transform: scale(.75); }
   .hero-content { max-width: 420px; }
-  .feed { columns: 3 145px; column-gap: 12px; }
+  .feed { columns: 2; column-gap: 12px; }
   .pin-card { margin-bottom: 17px; }
   .mobile-nav { position: fixed; inset: auto 0 0; z-index: 5; height: 65px; display: flex; justify-content: space-around; align-items: center; overflow: hidden; border-top: 1px solid var(--line); background: #fcf9fff2; backdrop-filter: blur(12px); }
   .mobile-nav button { min-width: 0; flex: 1; display: grid; place-items: center; gap: 3px; padding: 0 2px; border: 0; color: #81798f; background: transparent; font-size: 9px; }
@@ -186,8 +186,9 @@ button { cursor: pointer; }
   .hero-art { right: -90px; opacity: .32; }
   .section-heading h2 { font-size: 18px; }
   .section-heading p { font-size: 10px; }
-  .feed { columns: 2; column-gap: 11px; }
-  .pin-overlay { opacity: 1; padding: 8px; }
+  .feed { columns: 1; column-gap: 0; }
+  .pin-card { margin-bottom: 20px; }
+  .pin-overlay { opacity: 1; padding: 12px; }
   .save-button { padding: 8px 11px; font-size: 10px; }
   .pin-dots { display: none; }
 }
@@ -337,6 +338,9 @@ button { cursor: pointer; }
 .pin-manage-button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; color: var(--green); background: white; font-size: 10px; font-weight: 700; }
 .pin-manage-button.danger { color: #a64e43; }
 .detail-copy .upload-submit { color: white; }
+.detail-actions { display: grid; gap: 8px; }
+.detail-actions .upload-submit { margin-top: 0; }
+.detail-download { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); border-radius: 12px; color: var(--green); background: white; font-size: 12px; font-weight: 700; }
 
 @media (max-width: 1000px) {
   .archive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -422,7 +426,7 @@ button { cursor: pointer; }
 .recent-content { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px; border: 1px solid #f0ecf4; border-radius: 13px; color: #877f91; background: #fff; text-align: left; }
 .recent-content:hover { border-color: #d9cbe9; background: #fdfbff; }
 .recent-preview { width: 53px; height: 53px; display: grid; place-items: center; flex: none; overflow: hidden; border-radius: 10px; color: var(--green); background: #f0eafa; }
-.recent-preview img, .recent-preview video { width: 100%; height: 100%; object-fit: cover; }
+.recent-preview img, .recent-preview video { width: 100%; height: 100%; object-fit: contain; }
 .recent-copy { min-width: 0; flex: 1; display: grid; gap: 3px; }
 .recent-copy small { color: #967bb0; font-size: 8px; font-weight: 700; letter-spacing: .7px; }
 .recent-copy strong { overflow: hidden; color: #463c52; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }

@@ -2,7 +2,7 @@
 
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowRight, Bold, Bookmark, CalendarDays, Check,
-  ExternalLink, FileArchive, FileText, FolderPlus, Globe, HeartHandshake, Heading2, Heading3, Home, ImagePlus,
+  Download, ExternalLink, FileArchive, FileText, FolderPlus, Globe, HeartHandshake, Heading2, Heading3, Home, ImagePlus,
   Italic, List, ListOrdered, LoaderCircle, LogOut, MessageCircle, Pencil, Plus, Quote, Search,
   Settings2, Sparkles, Trash2, Underline, Upload, UserRound, Users, Video, X,
 } from "lucide-react";
@@ -27,6 +27,15 @@ const allowedTypes = new Set([
 ]);
 const maxFileSize = 50 * 1024 * 1024;
 const allowedExtensions = "JPG, PNG, WEBP, GIF, MP4, MOV, WEBM";
+const pinExtensions: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "video/mp4": "mp4",
+  "video/quicktime": "mov",
+  "video/webm": "webm",
+};
 const writingFonts = ["Georgia", "Arial", "Verdana", "Times New Roman"];
 const navigation: { id: View; label: string; icon: typeof Home }[] = [
   { id: "home", label: "Beranda", icon: Home },
@@ -556,6 +565,27 @@ export default function HomePage() {
     }
   };
 
+  const downloadPin = async (pin: Pin) => {
+    try {
+      const response = await fetch(pin.image);
+      if (!response.ok) throw new Error("Media gagal diunduh.");
+      const blob = await response.blob();
+      const extension = pinExtensions[pin.mediaType] || (pin.isVideo ? "mp4" : "jpg");
+      const safeName = pin.title.replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 80) || "media";
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = `${safeName}.${extension}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(blobUrl);
+      setToast("Media sedang diunduh.");
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Media gagal diunduh.");
+    }
+  };
+
   const submitCategory = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!session || !categoryName.trim()) return;
@@ -656,12 +686,13 @@ export default function HomePage() {
         <article className="pin-card" key={pin.id}>
           <div className="pin-image-wrap" onClick={() => { setSelectedPin(pin); setDialog("pin-detail"); }}>
             {pin.isVideo
-              ? <video className="pin-image" src={pin.image} aria-label={pin.title} controls preload="metadata" onClick={(event) => event.stopPropagation()} style={{ height: pin.height }} />
-              : <img className="pin-image" src={pin.image} alt={pin.title} loading="lazy" style={{ height: pin.height }} />}
+              ? <video className="pin-image" src={pin.image} aria-label={pin.title} controls preload="metadata" onClick={(event) => event.stopPropagation()} />
+              : <img className="pin-image" src={pin.image} alt={pin.title} loading="lazy" />}
             <div className="pin-overlay">
               <button className={`save-button ${savedIds.has(pin.id) ? "saved" : ""}`} onClick={(event) => { event.stopPropagation(); void toggleSaved(pin); }}>
                 {savedIds.has(pin.id) ? "Tersimpan" : "Simpan"}
               </button>
+              <button type="button" className="pin-download-button" aria-label={`Unduh ${pin.title}`} title="Unduh media" onClick={(event) => { event.stopPropagation(); void downloadPin(pin); }}><Download size={15} /></button>
             </div>
           </div>
           <div className="pin-meta">
@@ -1101,7 +1132,10 @@ export default function HomePage() {
                   <button type="button" className="pin-manage-button danger" onClick={() => void deletePin(selectedPin)}><Trash2 size={15} />Hapus media</button>
                 </div>
               )}
-              <button className="upload-submit" onClick={() => void toggleSaved(selectedPin)}>{savedIds.has(selectedPin.id) ? "Hapus dari Simpan" : "Simpan gambar"}</button>
+              <div className="detail-actions">
+                <button className="upload-submit" onClick={() => void toggleSaved(selectedPin)}>{savedIds.has(selectedPin.id) ? "Hapus dari Simpan" : "Simpan gambar"}</button>
+                <button type="button" className="detail-download" onClick={() => void downloadPin(selectedPin)}><Download size={16} />Unduh {selectedPin.isVideo ? "video" : "foto"}</button>
+              </div>
             </div>
           </section>
         </div>
