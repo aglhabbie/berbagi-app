@@ -3,7 +3,7 @@
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowRight, Bold, Bookmark, CalendarDays, Check,
   Download, ExternalLink, FileArchive, FileText, FolderPlus, Globe, HeartHandshake, Heading2, Heading3, Home, ImagePlus,
-  Italic, List, ListOrdered, LoaderCircle, LogOut, MessageCircle, Pencil, Plus, Quote, Search,
+  Italic, List, ListOrdered, LoaderCircle, LogOut, Maximize2, MessageCircle, Pencil, Plus, Quote, Search,
   Settings2, Sparkles, Trash2, Underline, Upload, UserRound, Users, Video, X,
 } from "lucide-react";
 import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -20,6 +20,7 @@ import { getSupabaseClient } from "@/lib/supabase";
 type View = "home" | "media" | "writing" | "saved" | "archives" | "friends" | "profile";
 type Dialog = "pin-upload" | "pin-edit" | "writing-editor" | "writing-detail" | "archive-upload" | "categories" | "pin-detail" | null;
 type SupportedMedia = { file: File | null; error: string };
+type LightboxMedia = { url: string; title: string; isVideo: boolean; extension: string };
 
 const allowedTypes = new Set([
   "image/jpeg", "image/png", "image/webp", "image/gif",
@@ -122,6 +123,7 @@ export default function HomePage() {
   const [toast, setToast] = useState("");
   const [dialog, setDialog] = useState<Dialog>(null);
   const [selectedPin, setSelectedPin] = useState<Pin | null>(null);
+  const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
   const [editingPin, setEditingPin] = useState<Pin | null>(null);
   const [selectedWriting, setSelectedWriting] = useState<Writing | null>(null);
   const [editingWriting, setEditingWriting] = useState<Writing | null>(null);
@@ -301,6 +303,15 @@ export default function HomePage() {
     const timer = window.setTimeout(() => setToast(""), 2800);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  useEffect(() => {
+    if (!lightbox) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLightbox(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightbox]);
 
   const savedIds = useMemo(() => new Set(savedPins.map((pin) => pin.id)), [savedPins]);
   const savedWritingIds = useMemo(() => new Set(savedWritings.map((writing) => writing.id)), [savedWritings]);
@@ -565,13 +576,12 @@ export default function HomePage() {
     }
   };
 
-  const downloadPin = async (pin: Pin) => {
+  const downloadMedia = async (url: string, title: string, extension: string) => {
     try {
-      const response = await fetch(pin.image);
+      const response = await fetch(url);
       if (!response.ok) throw new Error("Media gagal diunduh.");
       const blob = await response.blob();
-      const extension = pinExtensions[pin.mediaType] || (pin.isVideo ? "mp4" : "jpg");
-      const safeName = pin.title.replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 80) || "media";
+      const safeName = title.replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 80) || "media";
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = blobUrl;
@@ -585,6 +595,26 @@ export default function HomePage() {
       setToast(error instanceof Error ? error.message : "Media gagal diunduh.");
     }
   };
+
+  const downloadPin = (pin: Pin) => downloadMedia(
+    pin.image,
+    pin.title,
+    pinExtensions[pin.mediaType] || (pin.isVideo ? "mp4" : "jpg"),
+  );
+
+  const pinLightbox = (pin: Pin): LightboxMedia => ({
+    url: pin.image,
+    title: pin.title,
+    isVideo: pin.isVideo,
+    extension: pinExtensions[pin.mediaType] || (pin.isVideo ? "mp4" : "jpg"),
+  });
+
+  const archiveLightbox = (archive: EventArchive): LightboxMedia => ({
+    url: archive.mediaUrl || archive.sourceUrl || "",
+    title: archive.title,
+    isVideo: archive.isVideo,
+    extension: pinExtensions[archive.mediaType || ""] || (archive.isVideo ? "mp4" : "jpg"),
+  });
 
   const submitCategory = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -686,13 +716,14 @@ export default function HomePage() {
         <article className="pin-card" key={pin.id}>
           <div className="pin-image-wrap" onClick={() => { setSelectedPin(pin); setDialog("pin-detail"); }}>
             {pin.isVideo
-              ? <video className="pin-image" src={pin.image} aria-label={pin.title} controls preload="metadata" onClick={(event) => event.stopPropagation()} />
+              ? <video className="pin-image" src={pin.image} aria-label={pin.title} controls preload="metadata" playsInline onClick={(event) => event.stopPropagation()} />
               : <img className="pin-image" src={pin.image} alt={pin.title} loading="lazy" />}
             <div className="pin-overlay">
               <button className={`save-button ${savedIds.has(pin.id) ? "saved" : ""}`} onClick={(event) => { event.stopPropagation(); void toggleSaved(pin); }}>
                 {savedIds.has(pin.id) ? "Tersimpan" : "Simpan"}
               </button>
-              <button type="button" className="pin-download-button" aria-label={`Unduh ${pin.title}`} title="Unduh media" onClick={(event) => { event.stopPropagation(); void downloadPin(pin); }}><Download size={15} /></button>
+              <button type="button" className="pin-action-button" aria-label={`Unduh ${pin.title}`} title="Unduh media" onClick={(event) => { event.stopPropagation(); void downloadPin(pin); }}><Download size={15} /></button>
+              <button type="button" className="pin-action-button" aria-label={`Perbesar ${pin.title}`} title="Perbesar" onClick={(event) => { event.stopPropagation(); setLightbox(pinLightbox(pin)); }}><Maximize2 size={15} /></button>
             </div>
           </div>
           <div className="pin-meta">
@@ -738,10 +769,14 @@ export default function HomePage() {
             {archive.isWebPreview && archive.sourceUrl
               ? <ArchiveWebPreview url={archive.sourceUrl} title={archive.title} />
               : archive.mediaUrl && archive.isVideo
-                ? <video src={archive.mediaUrl} controls preload="metadata" />
+                ? <video src={archive.mediaUrl} controls preload="metadata" playsInline />
                 : archive.mediaUrl
                   ? <img src={archive.mediaUrl} alt={archive.title} loading="lazy" />
                   : <div className="archive-link-preview"><FileArchive size={28} /><span>Pratinjau berkas</span></div>}
+            {archive.mediaUrl && <div className="archive-media-actions">
+              <button type="button" className="archive-maximize" aria-label={`Unduh ${archive.title}`} title="Unduh media" onClick={() => void downloadMedia(archive.mediaUrl!, archive.title, archiveLightbox(archive).extension)}><Download size={15} /></button>
+              <button type="button" className="archive-maximize" aria-label={`Perbesar ${archive.title}`} title="Perbesar" onClick={() => setLightbox(archiveLightbox(archive))}><Maximize2 size={15} /></button>
+            </div>}
           </div>
           <div className="archive-content">
             <div className="archive-date"><CalendarDays size={14} />{new Date(`${archive.eventDate}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</div>
@@ -1120,7 +1155,10 @@ export default function HomePage() {
         <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && closeDialog()}>
           <section className="detail-modal">
             <button type="button" className="close-button detail-close" aria-label="Tutup" onClick={closeDialog}><X size={18} /></button>
-            <div className="detail-media">{selectedPin.isVideo ? <video src={selectedPin.image} controls autoPlay /> : <img src={selectedPin.image} alt={selectedPin.title} />}</div>
+            <div className="detail-media">
+              {selectedPin.isVideo ? <video src={selectedPin.image} controls autoPlay /> : <img src={selectedPin.image} alt={selectedPin.title} />}
+              <button type="button" className="detail-maximize" onClick={() => setLightbox(pinLightbox(selectedPin))}><Maximize2 size={14} />Perbesar</button>
+            </div>
             <div className="detail-copy">
               <span className="detail-category">{selectedPin.category}</span>
               <h2>{selectedPin.title}</h2>
@@ -1138,6 +1176,21 @@ export default function HomePage() {
               </div>
             </div>
           </section>
+        </div>
+      )}
+
+      {lightbox && (
+        <div className="lightbox" role="dialog" aria-modal="true" aria-label={`Perbesar ${lightbox.title}`} onMouseDown={(event) => event.target === event.currentTarget && setLightbox(null)}>
+          <div className="lightbox-head">
+            <strong>{lightbox.title}</strong>
+            <button type="button" className="lightbox-action" onClick={() => void downloadMedia(lightbox.url, lightbox.title, lightbox.extension)}><Download size={15} />Unduh</button>
+            <button type="button" className="lightbox-action" aria-label="Tutup" onClick={() => setLightbox(null)}><X size={16} />Tutup</button>
+          </div>
+          <div className="lightbox-body" onMouseDown={(event) => event.target === event.currentTarget && setLightbox(null)}>
+            {lightbox.isVideo
+              ? <video src={lightbox.url} controls autoPlay playsInline />
+              : <img src={lightbox.url} alt={lightbox.title} />}
+          </div>
         </div>
       )}
 
