@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": "26.x"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
