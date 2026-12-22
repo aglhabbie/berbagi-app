@@ -9,7 +9,7 @@ Berbagi is an Indonesian-language space for sharing photos, videos, writing, imp
 
 ## Setup
 
-1. Install dependencies from the project root: `npm install`.
+1. Install root scripts and each app separately: `npm install`, `npm install --prefix frontend`, and `npm install --prefix backend`.
 2. In the Supabase SQL Editor, run the complete [`backend/supabase/schema.sql`](backend/supabase/schema.sql). It creates the content, profile, saved-content, relationship, and messaging tables, unread-message tracking, access policies, and private media buckets. Run the updated script after any earlier schema version so the new features are available.
 3. Copy `backend/.env.example` to `backend/.env`. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` from the Supabase project. Keep the service-role/secret key on the backend only.
 4. Copy `frontend/.env.local.example` to `frontend/.env.local`. Set the same project URL and the Supabase anon/publishable key. This public key is safe for browser use; never use the service-role key here.
@@ -18,7 +18,7 @@ Berbagi is an Indonesian-language space for sharing photos, videos, writing, imp
 
 ## Deploy to Vercel
 
-Create two Vercel projects from this repository. Set the Root Directory to `frontend` for the Next.js project and to `backend` for the Express API project; leave each project's root directory setting independent of the repository-level npm workspace. Both folders declare Node.js 26.x and can be installed and deployed separately. Configure these variables for the Production environment, then redeploy:
+Create two Vercel projects from this repository. Set the Root Directory to `frontend` for the Next.js project and to `backend` for the Express API project. Each folder has its own package manifest and lockfile, so Vercel installs them independently. Both folders declare Node.js 26.x. Configure these variables for the Production environment, then redeploy:
 
 - Backend: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `FRONTEND_URL` set to the frontend's production origin (for example, `https://your-app.vercel.app`, without a path).
 - Frontend: `NEXT_PUBLIC_API_URL` set to the backend's deployment origin (without `/api` or a trailing slash), plus `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
