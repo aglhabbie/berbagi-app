@@ -2,7 +2,7 @@
 
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowRight, Bold, Bookmark, CalendarDays, Check,
-  FileArchive, FileText, FolderPlus, HeartHandshake, Heading2, Heading3, Home, ImagePlus,
+  ExternalLink, FileArchive, FileText, FolderPlus, Globe, HeartHandshake, Heading2, Heading3, Home, ImagePlus,
   Italic, List, ListOrdered, LoaderCircle, LogOut, MessageCircle, Pencil, Plus, Quote, Search,
   Settings2, Sparkles, Trash2, Underline, Upload, UserRound, Users, Video, X,
 } from "lucide-react";
@@ -38,6 +38,39 @@ const navigation: { id: View; label: string; icon: typeof Home }[] = [
   { id: "profile", label: "Profil", icon: UserRound },
 ];
 const mobileNavigation = navigation.filter(({ id }) => id !== "friends" && id !== "profile");
+
+function archiveHost(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "Tautan web";
+  }
+}
+
+function ArchiveWebPreview({ url, title }: { url: string; title: string }) {
+  const [embedded, setEmbedded] = useState(false);
+  const host = archiveHost(url);
+  return embedded ? (
+    <div className="archive-web-preview">
+      <iframe src={url} title={`Pratinjau ${title}`} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-scripts allow-forms allow-popups" />
+      <div className="archive-web-bar">
+        <Globe size={13} />
+        <span>{host}</span>
+        <a href={url} target="_blank" rel="noreferrer">Buka situs <ExternalLink size={12} /></a>
+      </div>
+    </div>
+  ) : (
+    <div className="archive-link-preview archive-web-card">
+      <Globe size={28} />
+      <strong>{host}</strong>
+      <span className="archive-web-url">{url}</span>
+      <div className="archive-web-actions">
+        <button type="button" className="archive-web-button" onClick={() => setEmbedded(true)}>Pratinjau web</button>
+        <a className="archive-web-button primary" href={url} target="_blank" rel="noreferrer">Buka tautan <ExternalLink size={12} /></a>
+      </div>
+    </div>
+  );
+}
 
 function plainWritingText(content: string): string {
   return content
@@ -671,17 +704,19 @@ export default function HomePage() {
       {items.map((archive) => (
         <article className="archive-card" key={archive.id}>
           <div className="archive-media">
-            {archive.mediaUrl && archive.isVideo
-              ? <video src={archive.mediaUrl} controls preload="metadata" />
-              : archive.mediaUrl
-                ? <img src={archive.mediaUrl} alt={archive.title} loading="lazy" />
-                : <div className="archive-link-preview"><FileArchive size={28} /><span>Pratinjau berkas</span></div>}
+            {archive.isWebPreview && archive.sourceUrl
+              ? <ArchiveWebPreview url={archive.sourceUrl} title={archive.title} />
+              : archive.mediaUrl && archive.isVideo
+                ? <video src={archive.mediaUrl} controls preload="metadata" />
+                : archive.mediaUrl
+                  ? <img src={archive.mediaUrl} alt={archive.title} loading="lazy" />
+                  : <div className="archive-link-preview"><FileArchive size={28} /><span>Pratinjau berkas</span></div>}
           </div>
           <div className="archive-content">
             <div className="archive-date"><CalendarDays size={14} />{new Date(`${archive.eventDate}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</div>
             <h3>{archive.title}</h3>
             {archive.description && <p className="mention-text">{renderMentions(archive.description)}</p>}
-            {archive.sourceUrl && <a className="archive-url" href={archive.sourceUrl} target="_blank" rel="noreferrer">Buka tautan media</a>}
+            {archive.sourceUrl && !archive.isWebPreview && <a className="archive-url" href={archive.sourceUrl} target="_blank" rel="noreferrer">Buka tautan media</a>}
             <div className="archive-footer">
               <span><UserRound size={13} />{archive.creator}</span>
               <div className="archive-card-actions">
@@ -828,7 +863,7 @@ export default function HomePage() {
             archives.length ? (
               renderArchiveCards(archives)
             ) : (
-              <div className="empty-panel"><FileArchive size={28} /><strong>Arsip Kejadian masih kosong</strong><span>Simpan media atau URL langsung beserta tanggal dan nama pembuatnya.</span><button className="add-button" onClick={() => setDialog("archive-upload")}><Plus size={16} /><span>Tambah berkas</span></button></div>
+              <div className="empty-panel"><FileArchive size={28} /><strong>Arsip Kejadian masih kosong</strong><span>Simpan media atau tautan web beserta tanggal dan nama pembuatnya.</span><button className="add-button" onClick={() => setDialog("archive-upload")}><Plus size={16} /><span>Tambah berkas</span></button></div>
             )
           ) : isWritingView ? (
             displayedWritings.length ? renderWritingCards(displayedWritings) : (
@@ -927,10 +962,10 @@ export default function HomePage() {
       {dialog === "archive-upload" && (
         <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && closeDialog()}>
           <form className="upload-modal" onSubmit={submitArchive}>
-            <div className="modal-heading"><div><h2>Arsip Kejadian</h2><p>Simpan media atau URL langsung, dengan tanggal dan pembuat.</p></div><button type="button" className="close-button" aria-label="Tutup" onClick={closeDialog}><X size={18} /></button></div>
+            <div className="modal-heading"><div><h2>Arsip Kejadian</h2><p>Simpan media atau tautan web, dengan tanggal dan pembuat.</p></div><button type="button" className="close-button" aria-label="Tutup" onClick={closeDialog}><X size={18} /></button></div>
             <div className="auth-tabs archive-tabs">
               <button type="button" className={archiveMode === "upload" ? "selected" : ""} onClick={() => { setArchiveMode("upload"); setArchiveSourceUrl(""); }}>Unggah media</button>
-              <button type="button" className={archiveMode === "url" ? "selected" : ""} onClick={() => { setArchiveMode("url"); setMedia({ file: null, error: "" }); }}>URL langsung</button>
+              <button type="button" className={archiveMode === "url" ? "selected" : ""} onClick={() => { setArchiveMode("url"); setMedia({ file: null, error: "" }); }}>Tautan web / URL</button>
             </div>
             {archiveMode === "upload" ? (
               <>
@@ -941,9 +976,9 @@ export default function HomePage() {
               </>
             ) : (
               <>
-                <label className="field-label" htmlFor="archive-url">URL langsung file media</label>
-                <input id="archive-url" className="title-input" type="url" value={archiveSourceUrl} onChange={(event) => setArchiveSourceUrl(event.target.value)} placeholder="https://contoh.com/video.mp4" required />
-                <p className="auth-hint">Gunakan tautan file langsung dengan ekstensi gambar atau video, bukan URL halaman YouTube.</p>
+                <label className="field-label" htmlFor="archive-url">Tautan web atau URL media</label>
+                <input id="archive-url" className="title-input" type="url" value={archiveSourceUrl} onChange={(event) => setArchiveSourceUrl(event.target.value)} placeholder="https://contoh.com/kejadian" required />
+                <p className="auth-hint">Tautan halaman web biasa juga diterima, tidak harus file JPG atau MP4. Tautan web akan tampil sebagai pratinjau web.</p>
               </>
             )}
             {media.error && <p className="upload-error">{media.error}</p>}

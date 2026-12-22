@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Check, ChevronLeft, ImagePlus, LoaderCircle, MessageCircle, Search, Send, UserPlus, Users, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronLeft, Globe, ImagePlus, LoaderCircle, MessageCircle, Search, Send, UserPlus, Users, X } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { apiRequest } from "@/lib/api";
 import type { ChatMessage, Connection, EventArchive, Pin, RelationshipType, SharedItem, UserProfile, Writing } from "@/lib/types";
@@ -254,9 +254,11 @@ export default function FriendsPage({ session, pins, writings, archives, onOpenP
                 <article className={`chat-message ${message.senderId === session.user.id ? "mine" : ""}`} key={message.id}>
                   {message.content && <p>{message.content}</p>}
                   {message.sharedItem && <button className="shared-item-card" onClick={() => onOpenItem(message.sharedItem!.type, message.sharedItem!.id)}>
-                    {message.sharedItem.previewUrl && (message.sharedItem.isVideo
-                      ? <video src={message.sharedItem.previewUrl} preload="metadata" />
-                      : <img src={message.sharedItem.previewUrl} alt="" />)}
+                    {message.sharedItem.isWebPreview
+                      ? <Globe size={22} />
+                      : message.sharedItem.previewUrl && (message.sharedItem.isVideo
+                        ? <video src={message.sharedItem.previewUrl} preload="metadata" />
+                        : <img src={message.sharedItem.previewUrl} alt="" />)}
                     <span><small>{message.sharedItem.type === "pin" ? "MEDIA" : message.sharedItem.type === "writing" ? "TULISAN" : "BERKAS"}</small><strong>{message.sharedItem.title}</strong></span>
                   </button>}
                   <time>{new Date(message.createdAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}</time>

@@ -31,6 +31,7 @@ export type EventArchive = {
   sourceUrl: string | null;
   mediaType: string | null;
   isVideo: boolean;
+  isWebPreview: boolean;
   createdAt: string;
 };
 
@@ -81,6 +82,7 @@ export type SharedItem = {
   title: string;
   previewUrl: string | null;
   isVideo: boolean;
+  isWebPreview: boolean;
 };
 
 export type ChatMessage = {

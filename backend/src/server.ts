@@ -29,6 +29,16 @@ const extensionByType = new Map([
   ["video/webm", "webm"],
 ]);
 const typeByExtension = new Map([...extensionByType].map(([type, extension]) => [extension, type]));
+typeByExtension.set("jpeg", "image/jpeg");
+const archiveMediaTypeFromUrl = (rawUrl: string) => {
+  try {
+    const parsed = new URL(rawUrl);
+    const extension = parsed.pathname.split(".").pop()?.toLowerCase() || "";
+    return typeByExtension.get(extension) || null;
+  } catch {
+    return null;
+  }
+};
 const authEmailDomain = "accounts.luma.invalid";
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const avatarExtensionByType = new Map([
@@ -320,12 +330,19 @@ async function presentPins(rows: PinRow[]) {
 
 async function presentArchives(rows: ArchiveRow[]) {
   return Promise.all(rows.map(async (row) => {
-    let mediaUrl = row.source_url;
+    let mediaUrl: string | null = null;
     if (row.media_path) {
       const { data, error } = await supabase.storage.from(archiveBucket).createSignedUrl(row.media_path, 3600);
       if (error) throw new Error(`Could not create archive link: ${error.message}`);
       mediaUrl = data.signedUrl;
+    } else if (row.source_url) {
+      const sourceType = row.media_type?.startsWith("image/") || row.media_type?.startsWith("video/")
+        ? row.media_type
+        : archiveMediaTypeFromUrl(row.source_url);
+      if (sourceType) mediaUrl = row.source_url;
     }
+    const isWebPreview = !row.media_path && !mediaUrl && !!row.source_url;
+    const isVideo = row.media_type?.startsWith("video/") || (mediaUrl ? /\.(mp4|mov|webm)(?:$|[?#])/i.test(mediaUrl) : false);
     return {
       id: row.id,
       title: row.title,
@@ -336,7 +353,8 @@ async function presentArchives(rows: ArchiveRow[]) {
       mediaUrl,
       sourceUrl: row.source_url,
       mediaType: row.media_type,
-      isVideo: row.media_type?.startsWith("video/") || (row.source_url ? /\.(mp4|mov|webm)(?:$|[?#])/i.test(row.source_url) : false),
+      isVideo,
+      isWebPreview,
       createdAt: row.created_at,
     };
   }));
@@ -922,20 +940,26 @@ async function presentMessages(rows: MessageRow[]) {
   const pinItems = await Promise.all((pins.data || []).map(async (item) => {
     const { data, error } = await supabase.storage.from(mediaBucket).createSignedUrl(item.media_path, 3600);
     if (error) throw new Error(`Media yang dibagikan tidak dapat dimuat: ${error.message}`);
-    return [item.id, { type: "pin", id: item.id, title: item.title, previewUrl: data.signedUrl, isVideo: item.media_type.startsWith("video/") }] as const;
+    return [item.id, { type: "pin", id: item.id, title: item.title, previewUrl: data.signedUrl, isVideo: item.media_type.startsWith("video/"), isWebPreview: false }] as const;
   }));
   const archiveItems = await Promise.all((archives.data || []).map(async (item) => {
-    let previewUrl = item.source_url;
+    let previewUrl: string | null = null;
     if (item.media_path) {
       const { data, error } = await supabase.storage.from(archiveBucket).createSignedUrl(item.media_path, 3600);
       if (error) throw new Error(`Berkas yang dibagikan tidak dapat dimuat: ${error.message}`);
       previewUrl = data.signedUrl;
+    } else if (item.source_url) {
+      const sourceType = item.media_type?.startsWith("image/") || item.media_type?.startsWith("video/")
+        ? item.media_type
+        : archiveMediaTypeFromUrl(item.source_url);
+      if (sourceType) previewUrl = item.source_url;
     }
-    return [item.id, { type: "archive", id: item.id, title: item.title, previewUrl, isVideo: item.media_type?.startsWith("video/") || false }] as const;
+    const isVideo = item.media_type?.startsWith("video/") || (previewUrl ? /\.(mp4|mov|webm)(?:$|[?#])/i.test(previewUrl) : false);
+    return [item.id, { type: "archive", id: item.id, title: item.title, previewUrl, isVideo, isWebPreview: !previewUrl && !!item.source_url }] as const;
   }));
-  const itemById = new Map<string, { type: string; id: string; title: string; previewUrl: string | null; isVideo: boolean }>([
+  const itemById = new Map<string, { type: string; id: string; title: string; previewUrl: string | null; isVideo: boolean; isWebPreview: boolean }>([
     ...pinItems,
-    ...(writings.data || []).map((item) => [item.id, { type: "writing", id: item.id, title: item.title, previewUrl: null, isVideo: false }] as const),
+    ...(writings.data || []).map((item) => [item.id, { type: "writing", id: item.id, title: item.title, previewUrl: null, isVideo: false, isWebPreview: false }] as const),
     ...archiveItems,
   ]);
   return rows.map((row) => ({
@@ -945,7 +969,7 @@ async function presentMessages(rows: MessageRow[]) {
     content: row.content,
     createdAt: row.created_at,
     sharedItem: row.shared_item_type && row.shared_item_id
-      ? itemById.get(row.shared_item_id) || { type: row.shared_item_type, id: row.shared_item_id, title: "Konten sudah tidak tersedia", previewUrl: null, isVideo: false }
+      ? itemById.get(row.shared_item_id) || { type: row.shared_item_type, id: row.shared_item_id, title: "Konten sudah tidak tersedia", previewUrl: null, isVideo: false, isWebPreview: false }
       : null,
   }));
 }
@@ -1588,7 +1612,7 @@ app.post("/api/event-archives", parseMedia, async (request, response, next) => {
     return;
   }
   if ((file && sourceUrl) || (!file && !sourceUrl)) {
-    response.status(400).json({ error: "Pilih satu: unggah media atau masukkan URL media langsung." });
+    response.status(400).json({ error: "Pilih satu: unggah media atau masukkan tautan web." });
     return;
   }
 
@@ -1599,10 +1623,9 @@ app.post("/api/event-archives", parseMedia, async (request, response, next) => {
       parsedUrl = new URL(sourceUrl);
       if ((parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") || parsedUrl.username || parsedUrl.password) throw new Error();
       const extension = parsedUrl.pathname.split(".").pop()?.toLowerCase() || "";
-      sourceType = typeByExtension.get(extension) || null;
-      if (!sourceType) throw new Error();
+      sourceType = typeByExtension.get(extension) || "text/html";
     } catch {
-      response.status(400).json({ error: "URL harus berupa tautan langsung ke JPG, PNG, WEBP, GIF, MP4, MOV, atau WEBM." });
+      response.status(400).json({ error: "Masukkan tautan web yang valid (http atau https)." });
       return;
     }
   }

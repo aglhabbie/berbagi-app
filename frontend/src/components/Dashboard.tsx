@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArrowRight, FileText, Image, Images, Video } from "lucide-react";
+import { Archive, ArrowRight, FileText, Globe, Image, Images, Video } from "lucide-react";
 import type { Category, DashboardUser, EventArchive, Pin, Writing } from "@/lib/types";
 
 type DashboardProps = {
@@ -20,7 +20,7 @@ type DashboardProps = {
 type RecentItem =
   | { type: "pin"; id: string; title: string; creator: string; createdAt: string; image: string | null; isVideo: boolean; item: Pin }
   | { type: "writing"; id: string; title: string; creator: string; createdAt: string; image: null; isVideo: false; item: Writing }
-  | { type: "archive"; id: string; title: string; creator: string; createdAt: string; image: string | null; isVideo: boolean; item: EventArchive };
+  | { type: "archive"; id: string; title: string; creator: string; createdAt: string; image: string | null; isVideo: boolean; isWebPreview: boolean; item: EventArchive };
 
 const numberFormat = new Intl.NumberFormat("id-ID");
 
@@ -47,7 +47,7 @@ export default function Dashboard({
   const recent: RecentItem[] = [
     ...pins.map((item) => ({ type: "pin" as const, id: item.id, title: item.title, creator: item.creator, createdAt: item.createdAt, image: item.image, isVideo: item.isVideo, item })),
     ...writings.map((item) => ({ type: "writing" as const, id: item.id, title: item.title, creator: item.creator, createdAt: item.createdAt, image: null, isVideo: false as const, item })),
-    ...archives.map((item) => ({ type: "archive" as const, id: item.id, title: item.title, creator: item.creator, createdAt: item.createdAt, image: item.mediaUrl, isVideo: item.isVideo, item })),
+    ...archives.map((item) => ({ type: "archive" as const, id: item.id, title: item.title, creator: item.creator, createdAt: item.createdAt, image: item.mediaUrl, isVideo: item.isVideo, isWebPreview: item.isWebPreview, item })),
   ].sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()).slice(0, 8);
 
   const openItem = (item: RecentItem) => {
@@ -102,7 +102,7 @@ export default function Dashboard({
           {recent.map((item) => <button className="recent-content" key={`${item.type}:${item.id}`} onClick={() => openItem(item)}>
             <span className="recent-preview">{item.image
               ? item.isVideo ? <video src={item.image} preload="metadata" /> : <img src={item.image} alt="" loading="lazy" />
-              : item.type === "writing" ? <FileText size={20} /> : <Archive size={20} />}</span>
+              : item.type === "writing" ? <FileText size={20} /> : item.type === "archive" && item.isWebPreview ? <Globe size={20} /> : <Archive size={20} />}</span>
             <span className="recent-copy"><small>{item.type === "pin" ? (item.isVideo ? "VIDEO" : "GAMBAR") : item.type === "writing" ? "TULISAN" : "BERKAS"}</small><strong>{item.title}</strong><span>{item.creator} · {new Date(item.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</span></span>
             <ArrowRight size={15} />
           </button>)}

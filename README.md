@@ -35,7 +35,7 @@ The backend health check is available at `/api/health` and should return `{"stat
 - Admin-managed master categories; every photo/video requires a category, title, and description. Authors can mention other usernames in descriptions.
 - **Tulisan / Surat** replaces Jelajahi with a shared writing feed and rich-text editor for headings, bold, italic, underline, lists, alignment, fonts, and colors. Authors can edit or delete their own writing; admins can manage all writing.
 - Signed-in users can browse shared media, open details, and save photos, videos, writing, and event archives to their own **Simpan** collection.
-- **Berkas → Arsip Kejadian** is a separate collection. It accepts media uploads or direct media URLs and shows the event date and creator. The creator or an admin can delete an archive.
+- **Berkas → Arsip Kejadian** is a separate collection. It accepts media uploads, direct media URLs, or regular web links (shown as a web preview) and shows the event date and creator. The creator or an admin can delete an archive.
 - Users can send connection requests as **Teman**, **Sahabat**, or **Pasangan**. The recipient must accept before either person can send text messages or share an existing item.
 - Mentions link to profiles and do not send notifications.
-- Upload formats: JPG, PNG, WEBP, GIF, MP4, MOV, and WEBM, up to 50 MB. Archive URLs must directly point to one of these media formats.
+- Upload formats: JPG, PNG, WEBP, GIF, MP4, MOV, and WEBM, up to 50 MB. Archive links can point to any HTTP/HTTPS page; direct media links render as images or videos, while other links render as a web preview.
