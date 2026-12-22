@@ -4,7 +4,7 @@ Berbagi is an Indonesian-language space for sharing photos, videos, writing, imp
 
 ## Requirements
 
-- Node.js 20.9+
+- Node.js 22.12+
 - A Supabase project
 
 ## Setup
@@ -15,6 +15,15 @@ Berbagi is an Indonesian-language space for sharing photos, videos, writing, imp
 4. Copy `frontend/.env.local.example` to `frontend/.env.local`. Set the same project URL and the Supabase anon/publishable key. This public key is safe for browser use; never use the service-role key here.
 5. New accounts are confirmed by the backend and do not require email verification.
 6. Start both apps from the root with `npm run dev`. The frontend runs at http://localhost:3000 and the API at http://localhost:4000.
+
+## Deploy to Vercel
+
+Create separate Vercel projects from this repository with `frontend` and `backend` as their respective Root Directories. Configure these variables for the Production environment, then redeploy:
+
+- Backend: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `FRONTEND_URL` set to the frontend's production origin (for example, `https://your-app.vercel.app`, without a path).
+- Frontend: `NEXT_PUBLIC_API_URL` set to the backend's deployment origin (without `/api` or a trailing slash), plus `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+
+The backend health check is available at `/api/health` and should return `{"status":"ok"}`. Keep the Supabase service-role key only in the backend project's environment variables.
 
 ## Features
 
